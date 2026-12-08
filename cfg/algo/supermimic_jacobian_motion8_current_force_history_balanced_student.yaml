@@ -1,0 +1,12 @@
+# Current-force estimator student with equal active-force contribution per point.
+# All other architecture, PPO, force history, and training settings inherit the
+# established current-force-history student experiment.
+# @package algo
+defaults:
+  - supermimic_jacobian_motion8_current_force_history_student
+  - _self_
+
+name: supermimic_jacobian_motion8_current_force_history_balanced_student
+force_loss_mode: active_point_balanced
+active_force_threshold_N: 1.0
+inactive_force_loss_weight: 0.1

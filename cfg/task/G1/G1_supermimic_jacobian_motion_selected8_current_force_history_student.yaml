@@ -1,0 +1,9 @@
+# @package task
+defaults:
+  - /task/G1/G1_supermimic_jacobian_motion_selected8_student
+  - _self_
+
+name: G1SuperMimicJacobianMotionSelected8CurrentForceHistoryStudent
+command:
+  estimator_history: 17
+  history_offsets: [0, 1, 2, 4, 8, 16]

@@ -158,9 +158,10 @@ class SuperMimicLatentIncrementCurriculumAction(SuperMimicLatentResidualAction):
     policy increments and never reads future motion for its action path.
     """
 
-    def __init__(self, env, latent_increment_scale=0.025, **kwargs):
+    def __init__(self, env, latent_increment_scale=0.025, seed_from_reference=True, **kwargs):
         super().__init__(env, **kwargs)
         self.latent_increment_scale = float(latent_increment_scale)
+        self.seed_from_reference = bool(seed_from_reference)
         if self.latent_increment_scale <= 0.0:
             raise ValueError("latent_increment_scale must be positive")
         self.seed_latent = torch.zeros(self.num_envs, 32, device=self.device)
@@ -170,11 +171,21 @@ class SuperMimicLatentIncrementCurriculumAction(SuperMimicLatentResidualAction):
     @torch.no_grad()
     def reset(self, env_ids):
         super().reset(env_ids)
-        command = self.env.command_manager
-        starts = torch.minimum(command.t[env_ids] + 1, command.lengths[env_ids] - 10)
-        ref = command.dataset.get_slice(env_ids, starts, steps=self._goal_steps)
-        goal = make_supermimic_goal(
-            ref, self.env, self.asset, self.q0, self.dataset_joint_ids, env_ids=env_ids)
+        if self.seed_from_reference:
+            command = self.env.command_manager
+            starts = torch.minimum(command.t[env_ids] + 1, command.lengths[env_ids] - 10)
+            ref = command.dataset.get_slice(env_ids, starts, steps=self._goal_steps)
+            goal = make_supermimic_goal(
+                ref, self.env, self.asset, self.q0, self.dataset_joint_ids, env_ids=env_ids)
+        else:
+            # Encode a stationary hold at the measured reset pose.
+            data = self.asset.data
+            q = data.joint_pos[env_ids][:, self.joint_ids] - self.q0
+            gravity = data.projected_gravity_b[env_ids]
+            height = data.root_pos_w[env_ids, 2:3] - self.env.scene.env_origins[env_ids, 2:3]
+            zero_velocity = torch.zeros_like(gravity)
+            frame = torch.cat((q, torch.zeros_like(q), gravity, zero_velocity, zero_velocity, height), dim=-1)
+            goal = frame.repeat(1, len(self._goal_steps))
         seed = self.low_policy.encode(goal)
         self.seed_latent[env_ids] = seed
         self.latent_offset[env_ids] = 0.0
@@ -203,14 +214,27 @@ class SuperMimicLatentIncrementCurriculumAction(SuperMimicLatentResidualAction):
                 # Explicit final-stage fast path: no future motion slice/encoder.
                 base = self.seed_latent
 
-            latent = (base + self.latent_offset).clamp(-1.0, 1.0)
-            self.current_latent.copy_(latent)
-            obs = current_supermimic_observation(
-                self.asset, self.joint_ids, self.q0, self.previous_action, self.history)
-            self.low_action.copy_(self.low_policy.decode(obs, latent))
-            self.previous_action.copy_(self.low_action)
-            self.target[:, self.joint_ids] = self.q0 + self.action_scaling * self.low_action
+            self._decode_latent((base + self.latent_offset).clamp(-1.0, 1.0))
 
+        self.asset.set_joint_position_target(self.target)
+        self.asset.write_data_to_sim()
+
+    def _decode_latent(self, latent):
+        self.current_latent.copy_(latent)
+        obs = current_supermimic_observation(
+            self.asset, self.joint_ids, self.q0, self.previous_action, self.history)
+        self.low_action.copy_(self.low_policy.decode(obs, latent))
+        self.previous_action.copy_(self.low_action)
+        self.target[:, self.joint_ids] = self.q0 + self.action_scaling * self.low_action
+
+    @torch.no_grad()
+    def apply_absolute_latent(self, tensordict, substep):
+        """Apply a decoder latent directly, using the same low-level controller."""
+        if substep == 0:
+            action = tensordict["action"].clamp(-1., 1.)
+            self.action_buf = self.action_buf.roll(1, dims=1)
+            self.action_buf[:, 0] = action
+            self._decode_latent(action)
         self.asset.set_joint_position_target(self.target)
         self.asset.write_data_to_sim()
 

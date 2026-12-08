@@ -49,3 +49,20 @@ def slew_force(previous, desired, dt, rate=150.):
     delta=desired-previous
     alpha=(rate*dt/delta.norm(dim=-1).amax(-1).clamp_min(1e-9)).clamp_max(1.)
     return previous+alpha[:,None,None]*delta
+
+
+def aligned_force_target(previous, cached, scale):
+    """Apply the shared force envelope and keep at most three contacts during switches."""
+    desired = limit_force(cached * scale)
+    current = previous.norm(dim=-1) > 0.
+    requested = desired.norm(dim=-1) > 0.
+    wait = (current | requested).sum(-1, keepdim=True) > 3
+    return desired.masked_fill((wait & ~current)[..., None], 0.)
+
+
+def aligned_online_force_target(previous, cached, scale, reference, reference_velocity,
+                                actual, actual_velocity, stiffness, damping):
+    """Add live point feedback on the cache's selected contacts."""
+    selected = cached.norm(dim=-1) > 1e-6
+    feedback = stiffness * (reference - actual) + damping * (reference_velocity - actual_velocity)
+    return aligned_force_target(previous, scale * cached + feedback * selected[..., None], 1.)

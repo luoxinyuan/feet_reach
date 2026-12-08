@@ -1,0 +1,15 @@
+# Estimate only the current 8-point force frame. Keep estimated force history
+# as raw 8x3 vectors for the actor; no force latent encoder is used.
+# @package algo
+defaults:
+  - supermimic_force_estimator_student
+  - _self_
+
+name: supermimic_jacobian_motion8_current_force_history_student
+phase: teacher
+in_keys: [policy, force_input_, priv_input_]
+force_representation: current_history
+force_current_dim: 24
+force_history_offsets: [0, 1, 2, 4, 8, 16]
+force_output_scale: 30.0
+priv_estimator_weight: 1.0

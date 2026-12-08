@@ -1,0 +1,10 @@
+[
+  {"body": "torso_link", "offset": [0.07527806, 0.00000299, 0.23287849]},
+  {"body": "left_hand_mimic", "offset": [0.0, 0.0, 0.0]},
+  {"body": "right_hand_mimic", "offset": [0.0, 0.0, 0.0]},
+  {"body": "torso_link", "offset": [-0.06492184, 0.00000309, 0.24425759]},
+  {"body": "left_shoulder_yaw_link", "offset": [-0.00189465, 0.02247817, -0.06284034]},
+  {"body": "right_shoulder_yaw_link", "offset": [-0.00189465, -0.02247817, -0.06284034]},
+  {"body": "left_elbow_link", "offset": [0.09791682, 0.03003369, -0.00194454]},
+  {"body": "right_elbow_link", "offset": [0.09791682, -0.03003369, -0.00194454]}
+]

@@ -8,6 +8,7 @@ robot:
 command:
   _target_: active_adaptation.envs.mdp.commands.aligned_force_curriculum.AlignedForceCurriculumCommand
   force_cache: artifacts/surface_contact_study/coverage000_boundary_fixed_20261122/aligned_training_cache_legacy
+  force_scale: 3.0
   latent_curriculum_start: 0.15
   latent_curriculum_end: 0.80
   history_offsets: [0, 1, 2, 4, 8, 16]

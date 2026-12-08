@@ -1,0 +1,12 @@
+# @package task
+defaults:
+  - /task/G1/G1_supermimic_aligned8_direct_latent_curriculum
+  - _self_
+
+name: G1SuperMimicAligned8OnlineDirectLatentCurriculum
+command:
+  # The cached 8KP mapping is 3x feedforward; measured point-position and
+  # velocity errors add online spring-damper feedback at selected contacts.
+  force_scale: 3.0
+  online_feedback_stiffness: 80.0
+  online_feedback_damping: 4.0

@@ -124,7 +124,7 @@ def refine_parameters(generator, reader, initial, delta, mask, envelope, pose, m
 @torch.no_grad()
 def select_windows(blocks, mask, force, state, target, weights, reader, tail, compact=False,
                    reset=None, length=40, probe_steps=0, amplitude_cap=1.5,
-                   retain_common=False, partition=None):
+                   retain_common=False, partition=None, apply_switch=True):
     """Rank all equally sized subsets by conditional motion prediction error."""
     result = mask.clone()
     ranked_scores = []
@@ -193,7 +193,7 @@ def select_windows(blocks, mask, force, state, target, weights, reader, tail, co
         frames = start[:, None] + torch.arange(length, device=state.device)
         valid = (frames >= start[:, None]) & (frames < end[:, None] - tail)
         result[frames[valid]] = chosen[:, None].expand(-1, length, -1)[valid]
-    if compact:
+    if compact and apply_switch:
         changed = (result[1:] != result[:-1]).any(-1)
         retained = (result[1:] & result[:-1])[changed] if retain_common else False
         result[1:][changed] = retained

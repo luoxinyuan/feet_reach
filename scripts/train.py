@@ -90,6 +90,7 @@ def main(cfg: DictConfig):
             tags=cfg.wandb.tags,
             id=cfg.wandb.id,
             notes=cfg.wandb.notes,
+            dir=os.environ.get("WANDB_DIR") or None,
         )
         run.config.update(OmegaConf.to_container(cfg))
 
@@ -146,9 +147,9 @@ def main(cfg: DictConfig):
 
     assert env.training
     if aa.is_main_process():
-        progress = tqdm(range(total_iters))
+        progress = tqdm(range(start_iter, total_iters))
     else:
-        progress = range(total_iters)
+        progress = range(start_iter, total_iters)
 
     N = env.num_envs
     T = cfg.algo.train_every

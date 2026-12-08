@@ -1,0 +1,14 @@
+# @package task
+defaults:
+  - /task/G1/G1_supermimic_aligned8_online_direct_latent_curriculum
+  - _self_
+
+name: G1SuperMimicAligned8OnlineLatentIncrementCurriculum
+
+# Keep the aligned 8KP online force mapping, datasets, observations, rewards,
+# frozen low-level, and curriculum schedule identical to the direct-latent run.
+# Only change the high-level action from a fresh latent proposal to accumulated
+# latent increments, seeded by the encoded GT window at the episode start.
+action:
+  _target_: active_adaptation.envs.mdp.supermimic_residual.SuperMimicLatentIncrementCurriculumAction
+  latent_increment_scale: 0.025

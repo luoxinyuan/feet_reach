@@ -1,0 +1,18 @@
+# @package task
+defaults:
+  - /task/G1/G1_supermimic_aligned8_online_latent_increment_contact_spring_weight075
+  - _self_
+
+name: G1SuperMimicJacobianMotionSelected8Student
+command:
+  _target_: active_adaptation.envs.mdp.commands.aligned_force_curriculum.AlignedForceEstimatorCommand
+  estimator_history: 17
+  latent_curriculum_enabled: true
+action:
+  seed_from_reference: true
+observation:
+  estimator_history_:
+    dense_estimator_history: {}
+  priv_estimator_gt_:
+    root_linvel_b: {}
+    current_keypoint_vel_b: {}

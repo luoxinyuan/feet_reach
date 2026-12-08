@@ -1,0 +1,14 @@
+# @package task
+defaults:
+  - /task/G1/G1_supermimic_aligned8_online_latent_increment_curriculum
+  - _self_
+
+name: G1SuperMimicAligned8OnlineLatentIncrementContactSpringWeight075
+
+# The Nov 25 baseline used weight 0.5. This is the only training change.
+reward:
+  tracking:
+    aligned_contact_spring_error:
+      weight: 0.75
+      force_scale_N: 8.0
+      max_cost: 2.0

@@ -18,7 +18,22 @@ if not SUPER_MIMIC_CHECKPOINT.is_file() or not SUPER_MIMIC_DEPLOY_CONFIG.is_file
     raise FileNotFoundError("Released SuperMimic checkpoint/deploy config are unavailable.")
 sys.path.insert(0, str(SUPER_MIMIC_CODE))
 
-from supermimic.rotations import heading_mat, mtv, quat_to_mat
+try:
+    from supermimic.rotations import heading_mat, mtv, quat_to_mat
+except ModuleNotFoundError as error:
+    if error.name not in ("supermimic", "supermimic.rotations"):
+        raise
+    from isaaclab.utils.math import matrix_from_quat as quat_to_mat
+
+    def heading_mat(rotation):
+        yaw = torch.atan2(rotation[..., 1, 0], rotation[..., 0, 0])
+        cosine, sine = yaw.cos(), yaw.sin()
+        zero, one = torch.zeros_like(yaw), torch.ones_like(yaw)
+        return torch.stack((cosine, -sine, zero, sine, cosine, zero, zero, zero, one),
+                           dim=-1).reshape_as(rotation)
+
+    def mtv(rotation, vector):
+        return (rotation.transpose(-1, -2) @ vector.unsqueeze(-1)).squeeze(-1)
 
 
 class SuperMimicProprioceptionHistory:
